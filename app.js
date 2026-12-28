@@ -3,14 +3,15 @@ import { getDatabase, ref, set, onValue, update, get } from "https://www.gstatic
 
 // 🔧 COLLE TA VRAIE CONFIG FIREBASE ICI
 const firebaseConfig = {
-  apiKey: "AIzaSyCnT63Hm7-FrqgABLtLJjqnyOM-IOHUb_Y",
-  authDomain: "wavelength-83bd1.firebaseapp.com",
-  databaseURL: "https://wavelength-83bd1-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "wavelength-83bd1",
-  storageBucket: "wavelength-83bd1.firebasestorage.app",
-  messagingSenderId: "266484390501",
-  appId: "1:266484390501:web:494012bc8fe4b23fc1048c"
+  apiKey: "TON_API_KEY",
+  authDomain: "TON_PROJET.firebaseapp.com",
+  databaseURL: "https://TON_PROJET-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "TON_PROJET",
+  storageBucket: "TON_PROJET.appspot.com",
+  messagingSenderId: "TON_SENDER_ID",
+  appId: "TON_APP_ID"
 };
+
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
@@ -72,7 +73,7 @@ const randomMasterBtn = document.getElementById("randomMasterBtn");
 const takeMasterBtn = document.getElementById("takeMasterBtn");
 const leaderboard = document.getElementById("leaderboard");
 
-// Nouveau scoring plus serré : 4 / 3 / 2 pts
+// Scoring resserré : 4 / 3 / 2 pts
 function calcPoints(target, guess) {
   const diff = Math.abs(target - guess);
   if (diff <= 5) return 4;
