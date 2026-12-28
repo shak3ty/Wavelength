@@ -24,9 +24,36 @@ body {
   justify-content: center;
   padding: 28px 24px;
   min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Photos déco sur les côtés (sans gêner le jeu) */
+.side-photo {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 190px;
+  max-height: 75vh;
+  object-fit: cover;
+  border-radius: 16px;
+  border: 2px solid var(--border);
+  opacity: 0.78;
+  pointer-events: none;
+  z-index: 0;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.side-left {
+  left: 20px;
+}
+
+.side-right {
+  right: 20px;
 }
 
 .container {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 1080px;
   display: flex;
@@ -215,8 +242,13 @@ button {
   transition: 0.15s;
 }
 
-button:hover {
+button:hover:not(:disabled) {
   border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .btn-small {
@@ -235,7 +267,7 @@ button:hover {
   border-color: var(--accent);
 }
 
-.btn-accent:hover {
+.btn-accent:hover:not(:disabled) {
   background: var(--accent-hover);
 }
 
@@ -285,18 +317,23 @@ button:hover {
   pointer-events: none;
 }
 
+#needlesLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
 .needle {
   position: absolute;
   bottom: 0;
   left: 50%;
-  width: 4px;
+  width: 5px;
   height: 196px;
   background: #ffffff;
   transform-origin: bottom center;
-  transform: translateX(-50%) rotate(0deg);
   border-radius: 4px;
-  z-index: 3;
-  box-shadow: 0 0 8px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.85);
 }
 
 .needle-center {
@@ -311,6 +348,143 @@ button:hover {
   z-index: 4;
 }
 
+.slider-zone {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+input[type="range"] {
+  width: 100%;
+  cursor: pointer;
+}
+
+.legend {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.status {
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #a5b4fc;
+  min-height: 22px;
+}
+
+/* Panneau Maître */
+.panel {
+  border-color: var(--accent);
+}
+
+.panel-title {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: #c7d2fe;
+}
+
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.input-group label {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.inline-row,
+.controls-row {
+  display: flex;
+  gap: 8px;
+}
+
+.controls-row button {
+  flex: 1;
+}
+
+details summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+details[open] summary {
+  margin-bottom: 10px;
+}
+
+/* Classement */
+.leaderboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.leaderboard-card h2 {
+  font-size: 0.9rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.hint {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.leaderboard-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.leaderboard-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+}
+
+.leaderboard-item.is-master {
+  border-color: var(--accent);
+}
+
+.player-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.color-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.player-meta {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-left: 4px;
+}
+
+.player-score {
+  font-weight: 700;
+  color: var(--good);
+}
+
 /* Badge de version */
 .version-tag {
   position: fixed;
@@ -322,4 +496,59 @@ button:hover {
   opacity: 0.7;
   pointer-events: none;
   z-index: 100;
+}
+
+/* Masque les photos latérales quand l'écran n'est pas assez large */
+@media (max-width: 1480px) {
+  .side-photo {
+    display: none;
+  }
+}
+
+/* RESPONSIVE TÉLÉPHONE */
+@media (max-width: 768px) {
+  body {
+    padding: 14px;
+  }
+
+  .game-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .theme-title {
+    font-size: 1.5rem;
+  }
+
+  .clue-text {
+    font-size: 1.15rem;
+  }
+
+  .wheel-wrapper {
+    width: 300px;
+    height: 150px;
+  }
+
+  .wheel-bg,
+  .wheel-cover {
+    width: 300px;
+    height: 300px;
+  }
+
+  .needle {
+    height: 138px;
+  }
+
+  .needle-center {
+    width: 22px;
+    height: 22px;
+    bottom: -10px;
+  }
+
+  .slider-zone {
+    max-width: 300px;
+  }
 }
