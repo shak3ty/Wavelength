@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Wavelength - Multi</title>
-  <link rel="stylesheet" href="style.css?v=2" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
   <main class="container">
@@ -12,110 +12,115 @@
     <section id="lobbyScreen" class="card lobby">
       <h1>WAVELENGTH</h1>
       <p class="subtitle">Rejoins la session avec ton pseudo et le code du salon.</p>
-      <input type="text" id="playerNameInput" placeholder="Ton pseudo (ex: Julien)" maxlength="15" />
-      <input type="text" id="roomCodeInput" placeholder="Code salon (ex: 1234)" maxlength="10" />
-      <button id="joinBtn" class="btn-accent btn-large">Rejoindre la partie</button>
+      <div class="lobby-form">
+        <input type="text" id="playerNameInput" placeholder="Ton pseudo (ex: Julien)" maxlength="15" />
+        <input type="text" id="roomCodeInput" placeholder="Code salon (ex: 1234)" maxlength="10" />
+        <button id="joinBtn" class="btn-accent btn-large">Rejoindre la partie</button>
+      </div>
       <p id="lobbyError" class="error"></p>
     </section>
 
-    <!-- ÉCRAN 2 : JEU -->
+    <!-- ÉCRAN 2 : JEU (Layout PC 2 colonnes) -->
     <section id="gameScreen" class="hidden">
       <header class="game-header">
-        <div class="badges">
+        <div class="header-left">
+          <span class="brand">WAVELENGTH</span>
           <span class="badge" id="roomBadge">Salon : ----</span>
           <span class="badge role-badge" id="roleBadge">Joueur</span>
         </div>
         <button id="leaveBtn" class="btn-small">Quitter</button>
       </header>
 
-      <!-- THÈME (toujours affiché en grand et tout seul) -->
-      <div class="card theme-banner">
-        <div class="theme-label-row">
-          <span class="label-bad">⬅ Pas bien</span>
-          <span class="theme-tag">THÈME</span>
-          <span class="label-good">Bien ➡</span>
-        </div>
-        <div class="theme-title" id="themeTitle">En attente...</div>
-      </div>
+      <div class="game-grid">
+        <!-- COLONNE GAUCHE : THÈME + INDICE + ROUE -->
+        <div class="col-main">
+          <div class="card theme-banner">
+            <div class="theme-label-row">
+              <span class="label-bad">⬅ Pas bien</span>
+              <span class="theme-tag">THÈME</span>
+              <span class="label-good">Bien ➡</span>
+            </div>
+            <div class="theme-title" id="themeTitle">En attente...</div>
+          </div>
 
-      <!-- AFFICHAGE DE L'INDICE (pour tout le monde) -->
-      <div class="card clue-banner" id="clueBanner">
-        <span class="clue-tag">INDICE DU MAÎTRE</span>
-        <div class="clue-text" id="clueText">En attente de l'indice...</div>
-      </div>
+          <div class="card clue-banner" id="clueBanner">
+            <span class="clue-tag">INDICE DU MAÎTRE</span>
+            <div class="clue-text" id="clueText">Le Maître réfléchit à son indice...</div>
+          </div>
 
-      <!-- DEMI-ROUE -->
-      <div class="card wheel-section">
-        <div class="wheel-wrapper">
-          <div class="wheel-bg" id="wheelBg"></div>
-          <div class="wheel-cover" id="wheelCover"></div>
-          <div class="needle" id="needle"></div>
-          <div class="needle-center"></div>
-        </div>
+          <div class="card wheel-section">
+            <div class="wheel-wrapper">
+              <div class="wheel-bg" id="wheelBg"></div>
+              <div class="wheel-cover" id="wheelCover"></div>
+              <div class="needle" id="needle"></div>
+              <div class="needle-center"></div>
+            </div>
 
-        <!-- CURSEUR : visible uniquement pour les JOUEURS -->
-        <div id="playerSliderZone" class="slider-zone">
-          <input type="range" id="guessSlider" min="0" max="180" value="90" />
-          <div class="legend">
-            <span>0° (Pire)</span>
-            <span id="guessValueLabel">90°</span>
-            <span>180° (Meilleur)</span>
+            <!-- CURSEUR : visible uniquement pour les JOUEURS -->
+            <div id="playerSliderZone" class="slider-zone">
+              <input type="range" id="guessSlider" min="0" max="180" value="90" />
+              <div class="legend">
+                <span>0° (Pire)</span>
+                <span id="guessValueLabel">90°</span>
+                <span>180° (Meilleur)</span>
+              </div>
+            </div>
+
+            <p id="statusMsg" class="status"></p>
           </div>
         </div>
 
-        <p id="statusMsg" class="status"></p>
-      </div>
+        <!-- COLONNE DROITE : PANNEAU MAÎTRE + CLASSEMENT + OPTIONS -->
+        <aside class="col-side">
+          <section id="masterPanel" class="card panel hidden">
+            <div class="panel-title">👑 Panneau de Maître</div>
 
-      <!-- MENU SPÉCIFIQUE : MAÎTRE DU JEU -->
-      <section id="masterPanel" class="card panel hidden">
-        <div class="panel-title">👑 Ton panneau de Maître</div>
+            <div class="input-group">
+              <label for="clueInput">Écris ton indice pour la cible</label>
+              <div class="inline-row">
+                <input type="text" id="clueInput" placeholder="Ex: Gâteau sans sucre..." />
+                <button id="sendClueBtn" class="btn-accent">Envoyer</button>
+              </div>
+            </div>
 
-        <div class="input-group">
-          <label for="clueInput">Écris ton indice pour la cible</label>
-          <div class="inline-row">
-            <input type="text" id="clueInput" placeholder="Ex: Gâteau sans sucre..." />
-            <button id="sendClueBtn" class="btn-accent">Envoyer</button>
+            <div class="controls-row">
+              <button id="randomThemeBtn">🎲 Changer thème</button>
+              <button id="spinBtn">🔄 Nouvelle cible</button>
+            </div>
+
+            <button id="revealScoreBtn" class="btn-success btn-large">
+              Révéler &amp; Calculer les points
+            </button>
+
+            <details class="custom-theme-details">
+              <summary>Écrire un thème personnalisé</summary>
+              <div class="inline-row">
+                <input type="text" id="customTheme" placeholder="Nouveau thème..." />
+                <button id="setThemeBtn">OK</button>
+              </div>
+            </details>
+          </section>
+
+          <div class="card leaderboard-card">
+            <div class="leaderboard-header">
+              <h2>Classement</h2>
+              <span class="hint">4 • 3 • 2 pts</span>
+            </div>
+            <ul id="leaderboard" class="leaderboard-list"></ul>
           </div>
-        </div>
 
-        <div class="controls-row">
-          <button id="randomThemeBtn">🎲 Changer le thème</button>
-          <button id="spinBtn">🔄 Nouvelle cible</button>
-        </div>
-
-        <button id="revealScoreBtn" class="btn-success btn-large">
-          Révéler &amp; Calculer les points
-        </button>
-
-        <details class="custom-theme-details">
-          <summary>Écrire un thème personnalisé</summary>
-          <div class="inline-row">
-            <input type="text" id="customTheme" placeholder="Nouveau thème..." />
-            <button id="setThemeBtn">OK</button>
-          </div>
-        </details>
-      </section>
-
-      <!-- CLASSEMENT -->
-      <div class="card leaderboard-card">
-        <div class="leaderboard-header">
-          <h2>Classement</h2>
-          <span class="hint">5 • 4 • 3 • 2 • 1 pts</span>
-        </div>
-        <ul id="leaderboard" class="leaderboard-list"></ul>
+          <details class="card options-details">
+            <summary>⚙️ Changer de Maître du jeu</summary>
+            <div class="controls-row">
+              <button id="randomMasterBtn">🎲 Aléatoire</button>
+              <button id="takeMasterBtn">Prendre le rôle</button>
+            </div>
+          </details>
+        </aside>
       </div>
-
-      <!-- OPTIONS DE RÔLE (discret en bas) -->
-      <details class="card options-details">
-        <summary>⚙️ Changer de Maître du jeu</summary>
-        <div class="controls-row">
-          <button id="randomMasterBtn">🎲 Maître aléatoire</button>
-          <button id="takeMasterBtn">Prendre le rôle</button>
-        </div>
-      </details>
     </section>
   </main>
 
-  <script type="module" src="app.js?v=2"></script>
+  <script type="module" src="app.js?v=4"></script>
 </body>
 </html>
