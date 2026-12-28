@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, set, onValue, update, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, set, onValue, update, get, onDisconnect } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 // 🔧 COLLE TA VRAIE CONFIG FIREBASE ICI
 const firebaseConfig = {
@@ -15,7 +15,20 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
-const ROOM_TTL_MS = 24 * 60 * 60 * 1000; // 24 heures
+const EMPTY_ROOM_TTL_MS = 5 * 60 * 1000; // 5 minutes sans joueur en ligne
+let heartbeatTimer = null;
+
+// Palette de couleurs bien distinctes pour chaque joueur
+const PLAYER_COLORS = [
+  "#38bdf8", // bleu ciel
+  "#f43f5e", // rose/rouge vif
+  "#a855f7", // violet
+  "#facc15", // jaune
+  "#2dd4bf", // turquoise
+  "#fb923c", // orange
+  "#84cc16", // vert lime
+  "#e879f9"  // magenta
+];
 
 const THEMES = [
   "Gâteau", "Film", "Jeu vidéo", "Super-pouvoir", "Plat de cantine",
@@ -38,7 +51,6 @@ let roomId = null;
 let myName = null;
 let roomState = null;
 
-// Sécurité : vérifie si je suis bien le Maître actuel
 function isMaster() {
   return Boolean(roomState && roomState.master === myName);
 }
@@ -66,10 +78,11 @@ const clueText = document.getElementById("clueText");
 
 const wheelBg = document.getElementById("wheelBg");
 const wheelCover = document.getElementById("wheelCover");
-const needle = document.getElementById("needle");
+const needlesLayer = document.getElementById("needlesLayer");
 const playerSliderZone = document.getElementById("playerSliderZone");
 const guessSlider = document.getElementById("guessSlider");
 const guessValueLabel = document.getElementById("guessValueLabel");
+const validateGuessBtn = document.getElementById("validateGuessBtn");
 const statusMsg = document.getElementById("statusMsg");
 
 const masterPanel = document.getElementById("masterPanel");
@@ -85,13 +98,44 @@ const randomMasterBtn = document.getElementById("randomMasterBtn");
 const takeMasterBtn = document.getElementById("takeMasterBtn");
 const leaderboard = document.getElementById("leaderboard");
 
-// Scoring resserré : 4 / 3 / 2 pts
 function calcPoints(target, guess) {
   const diff = Math.abs(target - guess);
   if (diff <= 5) return 4;
   if (diff <= 12) return 3;
   if (diff <= 20) return 2;
   return 0;
+}
+
+function getNextColor(existingPlayers) {
+  const used = Object.values(existingPlayers || {}).map((p) => p.color);
+  const available = PLAYER_COLORS.find((c) => !used.includes(c));
+  return available || PLAYER_COLORS[used.length % PLAYER_COLORS.length];
+}
+
+function resetPlayersValidation(playersObj) {
+  const updates = {};
+  for (const name of Object.keys(playersObj || {})) {
+    updates[`players/${name}/validated`] = false;
+  }
+  return updates;
+}
+
+function revealAndScore(data) {
+  if (!data || data.revealed) return;
+  const updates = {};
+  const players = data.players || {};
+  const summary = [];
+
+  for (const [name, info] of Object.entries(players)) {
+    if (name === data.master) continue;
+    const pts = calcPoints(data.target, info.guess ?? 90);
+    updates[`players/${name}/score`] = (info.score || 0) + pts;
+    summary.push(`${name} (+${pts})`);
+  }
+
+  updates.revealed = true;
+  updates.statusText = `Cible à ${data.target}° ! ${summary.join(" • ") || "Aucun joueur"}`;
+  update(ref(db, `wavelength/${roomId}`), updates);
 }
 
 // Demi-roue alignée sur from 270deg (0° = gauche, 90° = haut, 180° = droite)
@@ -112,11 +156,35 @@ function renderWheel(targetDeg) {
   )`;
 }
 
+// Affiche les aiguilles colorées sur la roue
+function renderNeedles(data, master) {
+  needlesLayer.innerHTML = "";
+  const players = data.players || {};
+
+  if (data.revealed) {
+    for (const [name, info] of Object.entries(players)) {
+      if (name === data.master) continue;
+      const el = document.createElement("div");
+      el.className = "needle";
+      el.style.background = info.color || "#ffffff";
+      el.style.transform = `translateX(-50%) rotate(${(info.guess ?? 90) - 90}deg)`;
+      el.title = `${name} (${info.guess ?? 90}°)`;
+      needlesLayer.appendChild(el);
+    }
+  } else if (!master && players[myName]) {
+    const me = players[myName];
+    const el = document.createElement("div");
+    el.className = "needle";
+    el.style.background = me.color || "#ffffff";
+    el.style.transform = `translateX(-50%) rotate(${(me.guess ?? 90) - 90}deg)`;
+    needlesLayer.appendChild(el);
+  }
+}
+
 function updateUI(data) {
   roomState = data;
   const started = Boolean(data.started);
 
-  // Bascule entre Salon d'attente et Jeu
   lobbyScreen.classList.add("hidden");
   waitingScreen.classList.toggle("hidden", started);
   gameScreen.classList.toggle("hidden", !started);
@@ -128,9 +196,16 @@ function updateUI(data) {
     waitingRoomBadge.textContent = `Salon : ${roomId}`;
     waitingPlayersList.innerHTML = "";
     playerNames.forEach((name) => {
+      const info = playersObj[name];
       const li = document.createElement("li");
       li.className = "leaderboard-item";
-      li.innerHTML = `<strong>${name}</strong><span class="player-meta">${name === myName ? "Toi" : "Prêt"}</span>`;
+      li.innerHTML = `
+        <div class="player-info">
+          <span class="color-dot" style="background:${info.color || "#fff"}"></span>
+          <strong>${name}</strong>
+        </div>
+        <span class="player-meta">${name === myName ? "Toi" : "Prêt"}</span>
+      `;
       waitingPlayersList.appendChild(li);
     });
     return;
@@ -142,7 +217,6 @@ function updateUI(data) {
   roleBadge.textContent = master ? "👑 Maître du jeu" : "🎮 Joueur";
   roleBadge.classList.toggle("master", master);
 
-  // Panneau strictement réservé au Maître, curseur réservé aux Joueurs
   masterPanel.classList.toggle("hidden", !master);
   playerSliderZone.classList.toggle("hidden", master);
 
@@ -150,23 +224,24 @@ function updateUI(data) {
   clueText.textContent = data.clue ? `"${data.clue}"` : "Le Maître réfléchit à son indice...";
 
   renderWheel(data.target ?? 90);
-  if (master || data.revealed) {
-    wheelCover.classList.add("hidden-cover");
-  } else {
-    wheelCover.classList.remove("hidden-cover");
-  }
+  wheelCover.classList.toggle("hidden-cover", master || data.revealed);
+  renderNeedles(data, master);
 
-  const myGuess = playersObj[myName]?.guess ?? 90;
-  guessSlider.value = myGuess;
-  guessValueLabel.textContent = `${myGuess}°`;
-  needle.style.transform = `translateX(-50%) rotate(${myGuess - 90}deg)`;
+  const myInfo = playersObj[myName] || { guess: 90, validated: false };
+  guessSlider.value = myInfo.guess ?? 90;
+  guessValueLabel.textContent = `${myInfo.guess ?? 90}°`;
+  guessSlider.disabled = Boolean(myInfo.validated || data.revealed);
+  validateGuessBtn.disabled = Boolean(myInfo.validated || data.revealed);
+  validateGuessBtn.textContent = myInfo.validated ? "✅ Choix validé" : "Valider mon choix";
 
   statusMsg.textContent = data.statusText || "";
 
   const playersArr = Object.entries(playersObj).map(([name, info]) => ({
     name,
     score: info.score || 0,
-    guess: info.guess ?? 90
+    guess: info.guess ?? 90,
+    color: info.color || "#ffffff",
+    validated: Boolean(info.validated)
   }));
   playersArr.sort((a, b) => b.score - a.score);
 
@@ -174,11 +249,14 @@ function updateUI(data) {
   playersArr.forEach((p, idx) => {
     const li = document.createElement("li");
     li.className = "leaderboard-item" + (p.name === data.master ? " is-master" : "");
-    const tag = p.name === data.master
-      ? "👑 Maître"
-      : (data.revealed ? `Choix : ${p.guess}°` : "En jeu");
+    let tag = "";
+    if (p.name === data.master) tag = "👑 Maître";
+    else if (data.revealed) tag = `${p.guess}°`;
+    else tag = p.validated ? "✅ Validé" : "⏳ Choisit...";
+
     li.innerHTML = `
-      <div>
+      <div class="player-info">
+        <span class="color-dot" style="background:${p.color}"></span>
         <strong>#${idx + 1} ${p.name}</strong>
         <span class="player-meta">${tag}</span>
       </div>
@@ -188,7 +266,7 @@ function updateUI(data) {
   });
 }
 
-// Connexion -> arrive d'abord dans le salon d'attente
+// Connexion -> Salon d'attente + reset auto après 5 min sans joueur
 joinBtn.addEventListener("click", async () => {
   const name = playerNameInput.value.trim();
   const code = roomCodeInput.value.trim();
@@ -206,11 +284,14 @@ joinBtn.addEventListener("click", async () => {
   const snap = await get(roomRef);
   const now = Date.now();
   const existing = snap.exists() ? snap.val() : null;
-  const isExpired = existing && (!existing.createdAt || now - existing.createdAt > ROOM_TTL_MS);
+
+  const onlineCount = existing?.online ? Object.keys(existing.online).length : 0;
+  const lastActive = existing?.lastActive || 0;
+  const isExpired = existing && onlineCount === 0 && (now - lastActive > EMPTY_ROOM_TTL_MS);
 
   if (!snap.exists() || isExpired) {
     await set(roomRef, {
-      createdAt: now,
+      lastActive: now,
       started: false,
       theme: THEMES[Math.floor(Math.random() * THEMES.length)],
       clue: "",
@@ -218,14 +299,36 @@ joinBtn.addEventListener("click", async () => {
       revealed: false,
       master: "",
       statusText: "",
+      online: { [myName]: true },
       players: {
-        [myName]: { score: 0, guess: 90 }
+        [myName]: { score: 0, guess: 90, validated: false, color: PLAYER_COLORS[0] }
       }
     });
   } else {
-    const playerData = existing.players?.[myName] || { score: 0, guess: 90 };
-    await update(ref(db, `wavelength/${roomId}/players/${myName}`), playerData);
+    const existingPlayers = existing.players || {};
+    const playerData = existingPlayers[myName] || {
+      score: 0,
+      guess: 90,
+      validated: false,
+      color: getNextColor(existingPlayers)
+    };
+    if (!playerData.color) playerData.color = getNextColor(existingPlayers);
+    await update(ref(db, `wavelength/${roomId}`), {
+      lastActive: now,
+      [`online/${myName}`]: true,
+      [`players/${myName}`]: playerData
+    });
   }
+
+  // Retire le joueur de online/ s'il ferme l'onglet ou perd la connexion
+  const myOnlineRef = ref(db, `wavelength/${roomId}/online/${myName}`);
+  onDisconnect(myOnlineRef).remove();
+
+  // Met à jour lastActive toutes les 30 secondes tant qu'un joueur est présent
+  if (heartbeatTimer) clearInterval(heartbeatTimer);
+  heartbeatTimer = setInterval(() => {
+    update(ref(db, `wavelength/${roomId}`), { lastActive: Date.now() });
+  }, 30000);
 
   onValue(roomRef, (snapshot) => {
     const data = snapshot.val();
@@ -233,7 +336,7 @@ joinBtn.addEventListener("click", async () => {
   });
 });
 
-// Lancer la partie depuis le salon d'attente -> tire le Maître au sort
+// Lancer la partie depuis le salon d'attente
 startGameBtn.addEventListener("click", () => {
   const names = Object.keys(roomState?.players || {});
   if (names.length === 0) return;
@@ -245,12 +348,24 @@ startGameBtn.addEventListener("click", () => {
     target: Math.floor(Math.random() * 141) + 20,
     clue: "",
     revealed: false,
-    statusText: `🎲 ${chosen} est le Maître du jeu !`
+    statusText: `🎲 ${chosen} est le Maître du jeu !`,
+    ...resetPlayersValidation(roomState.players)
   });
 });
 
-waitingLeaveBtn.addEventListener("click", () => location.reload());
-leaveBtn.addEventListener("click", () => location.reload());
+async function leaveRoom() {
+  if (heartbeatTimer) clearInterval(heartbeatTimer);
+  if (roomId && myName) {
+    await update(ref(db, `wavelength/${roomId}`), {
+      [`online/${myName}`]: null,
+      lastActive: Date.now()
+    });
+  }
+  location.reload();
+}
+
+waitingLeaveBtn.addEventListener("click", leaveRoom);
+leaveBtn.addEventListener("click", leaveRoom);
 
 // --- ACTIONS RÉSERVÉES AU MAÎTRE UNIQUEMENT ---
 sendClueBtn.addEventListener("click", () => {
@@ -259,7 +374,7 @@ sendClueBtn.addEventListener("click", () => {
   if (!clue) return;
   update(ref(db, `wavelength/${roomId}`), {
     clue,
-    statusText: "Indice envoyé ! Placez votre curseur."
+    statusText: "Indice envoyé ! Placez votre curseur et validez."
   });
   clueInput.value = "";
 });
@@ -285,36 +400,43 @@ spinBtn.addEventListener("click", () => {
     target: newTarget,
     clue: "",
     revealed: false,
-    statusText: "Nouvelle cible générée ! Écris ton indice."
+    statusText: "Nouvelle cible générée ! Écris ton indice.",
+    ...resetPlayersValidation(roomState.players)
   });
 });
 
 revealScoreBtn.addEventListener("click", () => {
   if (!isMaster() || !roomState || roomState.revealed) return;
-
-  const updates = {};
-  const players = roomState.players || {};
-  const summary = [];
-
-  for (const [name, info] of Object.entries(players)) {
-    if (name === roomState.master) continue;
-    const pts = calcPoints(roomState.target, info.guess ?? 90);
-    updates[`players/${name}/score`] = (info.score || 0) + pts;
-    summary.push(`${name} (+${pts})`);
-  }
-
-  updates.revealed = true;
-  updates.statusText = `Cible à ${roomState.target}° ! ${summary.join(" • ") || "Aucun joueur"}`;
-  update(ref(db, `wavelength/${roomId}`), updates);
+  revealAndScore(roomState);
 });
 
-// --- ACTION JOUEUR (le Maître ne bouge pas le curseur) ---
+// --- ACTIONS JOUEUR ---
 guessSlider.addEventListener("input", () => {
-  if (isMaster()) return;
+  if (isMaster() || roomState?.players?.[myName]?.validated || roomState?.revealed) return;
   const val = Number(guessSlider.value);
   guessValueLabel.textContent = `${val}°`;
-  needle.style.transform = `translateX(-50%) rotate(${val - 90}deg)`;
   update(ref(db, `wavelength/${roomId}/players/${myName}`), { guess: val });
+});
+
+validateGuessBtn.addEventListener("click", async () => {
+  if (isMaster() || !roomState || roomState.revealed) return;
+  const val = Number(guessSlider.value);
+  await update(ref(db, `wavelength/${roomId}/players/${myName}`), {
+    guess: val,
+    validated: true
+  });
+
+  // Vérifie si tous les joueurs (hors Maître) ont validé -> révélation auto !
+  const snap = await get(ref(db, `wavelength/${roomId}`));
+  const latest = snap.val();
+  if (!latest || latest.revealed) return;
+
+  const guessers = Object.entries(latest.players || {}).filter(([n]) => n !== latest.master);
+  const allValidated = guessers.length > 0 && guessers.every(([, info]) => info.validated);
+
+  if (allValidated) {
+    revealAndScore(latest);
+  }
 });
 
 // --- CHANGEMENT DE MAÎTRE ---
@@ -328,13 +450,26 @@ randomMasterBtn.addEventListener("click", () => {
     target: newTarget,
     clue: "",
     revealed: false,
-    statusText: `🎲 ${chosen} est le nouveau Maître !`
+    statusText: `🎲 ${chosen} est le nouveau Maître !`,
+    ...resetPlayersValidation(roomState.players)
   });
 });
 
 takeMasterBtn.addEventListener("click", () => {
   update(ref(db, `wavelength/${roomId}`), {
     master: myName,
-    statusText: `👑 ${myName} est maintenant le Maître.`
+    statusText: `👑 ${myName} est maintenant le Maître.`,
+    ...resetPlayersValidation(roomState.players)
   });
+});
+
+// --- BOUTON CACHER / AFFICHER LES PHOTOS ---
+const togglePhotosBtn = document.getElementById("togglePhotosBtn");
+const sidePhotos = document.querySelectorAll(".side-photo");
+let photosHidden = false;
+
+togglePhotosBtn.addEventListener("click", () => {
+  photosHidden = !photosHidden;
+  sidePhotos.forEach((img) => img.classList.toggle("hidden", photosHidden));
+  togglePhotosBtn.textContent = photosHidden ? "👀 Afficher photos" : "🙈 Cacher photos";
 });
