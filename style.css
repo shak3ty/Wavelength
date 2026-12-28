@@ -472,6 +472,12 @@ details[open] summary {
   gap: 8px;
 }
 
+.player-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .color-dot {
   width: 12px;
   height: 12px;
@@ -489,6 +495,22 @@ details[open] summary {
 .player-score {
   font-weight: 700;
   color: var(--good);
+}
+
+/* Bouton Ban (hôte uniquement) */
+.btn-ban {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  border-radius: 6px;
+}
+
+.btn-ban:hover:not(:disabled) {
+  background: #ef4444;
+  color: #fff;
+  border-color: #ef4444;
 }
 
 /* Bouton cacher/afficher photos */
