@@ -1,13 +1,13 @@
 :root {
-  --bg: #0f1115;
-  --card: #181b22;
+  --bg: #0d0f14;
+  --card: #161922;
   --text: #f1f5f9;
   --muted: #94a3b8;
   --accent: #6366f1;
   --accent-hover: #4f46e5;
   --good: #22c55e;
   --bad: #ef4444;
-  --border: #272c38;
+  --border: #262b38;
 }
 
 * {
@@ -22,16 +22,16 @@ body {
   font-family: system-ui, -apple-system, sans-serif;
   display: flex;
   justify-content: center;
-  padding: 18px;
+  padding: 28px 24px;
   min-height: 100vh;
 }
 
 .container {
   width: 100%;
-  max-width: 520px;
+  max-width: 1080px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 20px;
 }
 
 .hidden {
@@ -41,29 +41,37 @@ body {
 .card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 16px;
+  border-radius: 16px;
+  padding: 22px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
-/* Lobby */
+/* Lobby centré sur PC */
 .lobby {
+  max-width: 440px;
+  width: 100%;
+  margin: 80px auto 0;
   text-align: center;
-  margin-top: 40px;
-  padding: 24px 18px;
-  gap: 14px;
+  padding: 36px 28px;
+  gap: 16px;
 }
 
 .lobby h1 {
-  letter-spacing: 3px;
-  font-size: 1.8rem;
+  letter-spacing: 4px;
+  font-size: 2rem;
+}
+
+.lobby-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .subtitle {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 
 .error {
@@ -77,21 +85,31 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 4px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
 }
 
-.badges {
+.header-left {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 10px;
   flex-wrap: wrap;
+}
+
+.brand {
+  font-weight: 800;
+  letter-spacing: 3px;
+  font-size: 1.15rem;
+  margin-right: 8px;
 }
 
 .badge {
   background: var(--card);
   border: 1px solid var(--border);
-  padding: 5px 10px;
+  padding: 6px 12px;
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 600;
 }
 
@@ -100,30 +118,45 @@ body {
   color: #c7d2fe;
 }
 
-/* Bannière Thème */
+/* Grille PC : 2 colonnes */
+.game-grid {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.col-main,
+.col-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Thème */
 .theme-banner {
   text-align: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .theme-label-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   font-weight: 700;
 }
 
 .theme-tag,
 .clue-tag {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   letter-spacing: 1.5px;
   color: var(--muted);
   font-weight: 700;
 }
 
 .theme-title {
-  font-size: 1.6rem;
+  font-size: 2rem;
   font-weight: 800;
   letter-spacing: 0.5px;
 }
@@ -131,19 +164,19 @@ body {
 .label-bad { color: var(--bad); }
 .label-good { color: var(--good); }
 
-/* Bannière Indice */
+/* Indice */
 .clue-banner {
   text-align: center;
   border-color: #334155;
-  background: #141820;
-  gap: 4px;
+  background: #121620;
+  gap: 6px;
 }
 
 .clue-text {
-  font-size: 1.2rem;
+  font-size: 1.35rem;
   font-weight: 700;
   color: #e2e8f0;
-  min-height: 28px;
+  min-height: 30px;
 }
 
 /* Inputs & Boutons */
@@ -151,8 +184,8 @@ input[type="text"] {
   background: var(--bg);
   border: 1px solid var(--border);
   color: var(--text);
-  padding: 10px 12px;
-  border-radius: 8px;
+  padding: 11px 14px;
+  border-radius: 10px;
   outline: none;
   flex: 1;
   width: 100%;
@@ -167,11 +200,11 @@ button {
   background: #232834;
   color: var(--text);
   border: 1px solid var(--border);
-  padding: 10px 14px;
-  border-radius: 8px;
+  padding: 10px 16px;
+  border-radius: 10px;
   cursor: pointer;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   transition: 0.15s;
 }
 
@@ -180,12 +213,12 @@ button:hover {
 }
 
 .btn-small {
-  padding: 6px 10px;
-  font-size: 0.8rem;
+  padding: 7px 14px;
+  font-size: 0.85rem;
 }
 
 .btn-large {
-  padding: 12px;
+  padding: 13px;
   font-size: 1rem;
   width: 100%;
 }
@@ -204,15 +237,17 @@ button:hover {
   border-color: #16a34a;
 }
 
-/* Demi-roue */
+/* Demi-roue taille PC (420px) */
 .wheel-section {
   align-items: center;
+  padding: 28px 22px;
+  gap: 18px;
 }
 
 .wheel-wrapper {
   position: relative;
-  width: 300px;
-  height: 150px;
+  width: 420px;
+  height: 210px;
   overflow: hidden;
 }
 
@@ -221,8 +256,8 @@ button:hover {
   position: absolute;
   top: 0;
   left: 0;
-  width: 300px;
-  height: 300px;
+  width: 420px;
+  height: 420px;
   border-radius: 50%;
 }
 
@@ -248,7 +283,7 @@ button:hover {
   bottom: 0;
   left: 50%;
   width: 4px;
-  height: 138px;
+  height: 196px;
   background: #ffffff;
   transform-origin: bottom center;
   transform: translateX(-50%) rotate(0deg);
@@ -259,10 +294,10 @@ button:hover {
 
 .needle-center {
   position: absolute;
-  bottom: -10px;
+  bottom: -12px;
   left: 50%;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   background: #ffffff;
   border-radius: 50%;
   transform: translateX(-50%);
@@ -271,10 +306,10 @@ button:hover {
 
 .slider-zone {
   width: 100%;
-  max-width: 300px;
+  max-width: 420px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 input[type="range"] {
@@ -285,16 +320,16 @@ input[type="range"] {
 .legend {
   display: flex;
   justify-content: space-between;
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   color: var(--muted);
 }
 
 .status {
   text-align: center;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   color: #a5b4fc;
-  min-height: 20px;
+  min-height: 22px;
 }
 
 /* Panneau Maître */
@@ -304,7 +339,7 @@ input[type="range"] {
 
 .panel-title {
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 1.05rem;
   color: #c7d2fe;
 }
 
@@ -315,15 +350,11 @@ input[type="range"] {
 }
 
 .input-group label {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: var(--muted);
 }
 
-.inline-row {
-  display: flex;
-  gap: 8px;
-}
-
+.inline-row,
 .controls-row {
   display: flex;
   gap: 8px;
@@ -359,7 +390,7 @@ details[open] summary {
 }
 
 .hint {
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   color: var(--muted);
 }
 
@@ -376,8 +407,8 @@ details[open] summary {
   align-items: center;
   background: var(--bg);
   border: 1px solid var(--border);
-  padding: 10px 12px;
-  border-radius: 8px;
+  padding: 11px 14px;
+  border-radius: 10px;
   font-size: 0.95rem;
 }
 
@@ -386,7 +417,7 @@ details[open] summary {
 }
 
 .player-meta {
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   color: var(--muted);
   margin-left: 6px;
 }
@@ -394,4 +425,52 @@ details[open] summary {
 .player-score {
   font-weight: 700;
   color: var(--good);
+}
+
+/* RESPONSIVE TÉLÉPHONE */
+@media (max-width: 768px) {
+  body {
+    padding: 14px;
+  }
+
+  .game-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .theme-title {
+    font-size: 1.5rem;
+  }
+
+  .clue-text {
+    font-size: 1.15rem;
+  }
+
+  .wheel-wrapper {
+    width: 300px;
+    height: 150px;
+  }
+
+  .wheel-bg,
+  .wheel-cover {
+    width: 300px;
+    height: 300px;
+  }
+
+  .needle {
+    height: 138px;
+  }
+
+  .needle-center {
+    width: 22px;
+    height: 22px;
+    bottom: -10px;
+  }
+
+  .slider-zone {
+    max-width: 300px;
+  }
 }
