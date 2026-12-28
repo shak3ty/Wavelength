@@ -38,15 +38,27 @@ let roomId = null;
 let myName = null;
 let roomState = null;
 
+// Sécurité : vérifie si je suis bien le Maître actuel
+function isMaster() {
+  return Boolean(roomState && roomState.master === myName);
+}
+
 // DOM
 const lobbyScreen = document.getElementById("lobbyScreen");
+const waitingScreen = document.getElementById("waitingScreen");
 const gameScreen = document.getElementById("gameScreen");
+
 const playerNameInput = document.getElementById("playerNameInput");
 const roomCodeInput = document.getElementById("roomCodeInput");
 const joinBtn = document.getElementById("joinBtn");
 const lobbyError = document.getElementById("lobbyError");
-const leaveBtn = document.getElementById("leaveBtn");
 
+const waitingRoomBadge = document.getElementById("waitingRoomBadge");
+const waitingLeaveBtn = document.getElementById("waitingLeaveBtn");
+const waitingPlayersList = document.getElementById("waitingPlayersList");
+const startGameBtn = document.getElementById("startGameBtn");
+
+const leaveBtn = document.getElementById("leaveBtn");
 const roomBadge = document.getElementById("roomBadge");
 const roleBadge = document.getElementById("roleBadge");
 const themeTitle = document.getElementById("themeTitle");
@@ -102,33 +114,56 @@ function renderWheel(targetDeg) {
 
 function updateUI(data) {
   roomState = data;
-  const isMaster = data.master === myName;
+  const started = Boolean(data.started);
+
+  // Bascule entre Salon d'attente et Jeu
+  lobbyScreen.classList.add("hidden");
+  waitingScreen.classList.toggle("hidden", started);
+  gameScreen.classList.toggle("hidden", !started);
+
+  const playersObj = data.players || {};
+  const playerNames = Object.keys(playersObj);
+
+  if (!started) {
+    waitingRoomBadge.textContent = `Salon : ${roomId}`;
+    waitingPlayersList.innerHTML = "";
+    playerNames.forEach((name) => {
+      const li = document.createElement("li");
+      li.className = "leaderboard-item";
+      li.innerHTML = `<strong>${name}</strong><span class="player-meta">${name === myName ? "Toi" : "Prêt"}</span>`;
+      waitingPlayersList.appendChild(li);
+    });
+    return;
+  }
+
+  const master = isMaster();
 
   roomBadge.textContent = `Salon : ${roomId}`;
-  roleBadge.textContent = isMaster ? "👑 Maître du jeu" : "🎮 Joueur";
-  roleBadge.classList.toggle("master", isMaster);
+  roleBadge.textContent = master ? "👑 Maître du jeu" : "🎮 Joueur";
+  roleBadge.classList.toggle("master", master);
 
-  masterPanel.classList.toggle("hidden", !isMaster);
-  playerSliderZone.classList.toggle("hidden", isMaster);
+  // Panneau strictement réservé au Maître, curseur réservé aux Joueurs
+  masterPanel.classList.toggle("hidden", !master);
+  playerSliderZone.classList.toggle("hidden", master);
 
   themeTitle.textContent = data.theme || "En attente...";
   clueText.textContent = data.clue ? `"${data.clue}"` : "Le Maître réfléchit à son indice...";
 
   renderWheel(data.target ?? 90);
-  if (isMaster || data.revealed) {
+  if (master || data.revealed) {
     wheelCover.classList.add("hidden-cover");
   } else {
     wheelCover.classList.remove("hidden-cover");
   }
 
-  const myGuess = data.players?.[myName]?.guess ?? 90;
+  const myGuess = playersObj[myName]?.guess ?? 90;
   guessSlider.value = myGuess;
   guessValueLabel.textContent = `${myGuess}°`;
   needle.style.transform = `translateX(-50%) rotate(${myGuess - 90}deg)`;
 
   statusMsg.textContent = data.statusText || "";
 
-  const playersArr = Object.entries(data.players || {}).map(([name, info]) => ({
+  const playersArr = Object.entries(playersObj).map(([name, info]) => ({
     name,
     score: info.score || 0,
     guess: info.guess ?? 90
@@ -153,7 +188,7 @@ function updateUI(data) {
   });
 }
 
-// Connexion avec reset auto toutes les 24h
+// Connexion -> arrive d'abord dans le salon d'attente
 joinBtn.addEventListener("click", async () => {
   const name = playerNameInput.value.trim();
   const code = roomCodeInput.value.trim();
@@ -176,14 +211,13 @@ joinBtn.addEventListener("click", async () => {
   if (!snap.exists() || isExpired) {
     await set(roomRef, {
       createdAt: now,
-      theme: "Gâteau",
+      started: false,
+      theme: THEMES[Math.floor(Math.random() * THEMES.length)],
       clue: "",
       target: Math.floor(Math.random() * 141) + 20,
       revealed: false,
-      master: myName,
-      statusText: isExpired
-        ? `Salon réinitialisé (24h écoulées). ${myName} est Maître !`
-        : `${myName} a créé le salon !`,
+      master: "",
+      statusText: "",
       players: {
         [myName]: { score: 0, guess: 90 }
       }
@@ -193,18 +227,34 @@ joinBtn.addEventListener("click", async () => {
     await update(ref(db, `wavelength/${roomId}/players/${myName}`), playerData);
   }
 
-  lobbyScreen.classList.add("hidden");
-  gameScreen.classList.remove("hidden");
-
   onValue(roomRef, (snapshot) => {
     const data = snapshot.val();
     if (data) updateUI(data);
   });
 });
 
+// Lancer la partie depuis le salon d'attente -> tire le Maître au sort
+startGameBtn.addEventListener("click", () => {
+  const names = Object.keys(roomState?.players || {});
+  if (names.length === 0) return;
+
+  const chosen = names[Math.floor(Math.random() * names.length)];
+  update(ref(db, `wavelength/${roomId}`), {
+    started: true,
+    master: chosen,
+    target: Math.floor(Math.random() * 141) + 20,
+    clue: "",
+    revealed: false,
+    statusText: `🎲 ${chosen} est le Maître du jeu !`
+  });
+});
+
+waitingLeaveBtn.addEventListener("click", () => location.reload());
 leaveBtn.addEventListener("click", () => location.reload());
 
+// --- ACTIONS RÉSERVÉES AU MAÎTRE UNIQUEMENT ---
 sendClueBtn.addEventListener("click", () => {
+  if (!isMaster()) return;
   const clue = clueInput.value.trim();
   if (!clue) return;
   update(ref(db, `wavelength/${roomId}`), {
@@ -215,6 +265,7 @@ sendClueBtn.addEventListener("click", () => {
 });
 
 setThemeBtn.addEventListener("click", () => {
+  if (!isMaster()) return;
   const val = customThemeInput.value.trim();
   if (!val) return;
   update(ref(db, `wavelength/${roomId}`), { theme: val, clue: "", statusText: "" });
@@ -222,18 +273,13 @@ setThemeBtn.addEventListener("click", () => {
 });
 
 randomThemeBtn.addEventListener("click", () => {
+  if (!isMaster()) return;
   const random = THEMES[Math.floor(Math.random() * THEMES.length)];
   update(ref(db, `wavelength/${roomId}`), { theme: random, clue: "", statusText: "" });
 });
 
-guessSlider.addEventListener("input", () => {
-  const val = Number(guessSlider.value);
-  guessValueLabel.textContent = `${val}°`;
-  needle.style.transform = `translateX(-50%) rotate(${val - 90}deg)`;
-  update(ref(db, `wavelength/${roomId}/players/${myName}`), { guess: val });
-});
-
 spinBtn.addEventListener("click", () => {
+  if (!isMaster()) return;
   const newTarget = Math.floor(Math.random() * 141) + 20;
   update(ref(db, `wavelength/${roomId}`), {
     target: newTarget,
@@ -244,7 +290,7 @@ spinBtn.addEventListener("click", () => {
 });
 
 revealScoreBtn.addEventListener("click", () => {
-  if (!roomState || roomState.revealed) return;
+  if (!isMaster() || !roomState || roomState.revealed) return;
 
   const updates = {};
   const players = roomState.players || {};
@@ -262,6 +308,16 @@ revealScoreBtn.addEventListener("click", () => {
   update(ref(db, `wavelength/${roomId}`), updates);
 });
 
+// --- ACTION JOUEUR (le Maître ne bouge pas le curseur) ---
+guessSlider.addEventListener("input", () => {
+  if (isMaster()) return;
+  const val = Number(guessSlider.value);
+  guessValueLabel.textContent = `${val}°`;
+  needle.style.transform = `translateX(-50%) rotate(${val - 90}deg)`;
+  update(ref(db, `wavelength/${roomId}/players/${myName}`), { guess: val });
+});
+
+// --- CHANGEMENT DE MAÎTRE ---
 randomMasterBtn.addEventListener("click", () => {
   const names = Object.keys(roomState?.players || {});
   if (names.length === 0) return;
