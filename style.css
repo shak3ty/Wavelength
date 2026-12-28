@@ -485,6 +485,30 @@ details[open] summary {
   color: var(--good);
 }
 
+/* Bouton cacher/afficher photos */
+.toggle-photos-btn {
+  position: fixed;
+  bottom: 34px;
+  left: 14px;
+  padding: 5px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--card);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  z-index: 100;
+  opacity: 0.85;
+  transition: 0.15s;
+}
+
+.toggle-photos-btn:hover {
+  opacity: 1;
+  color: var(--text);
+  border-color: var(--accent);
+}
+
 /* Badge de version */
 .version-tag {
   position: fixed;
@@ -498,9 +522,10 @@ details[open] summary {
   z-index: 100;
 }
 
-/* Masque les photos latérales quand l'écran n'est pas assez large */
+/* Masque les photos latérales et le bouton quand l'écran n'est pas assez large */
 @media (max-width: 1480px) {
-  .side-photo {
+  .side-photo,
+  .toggle-photos-btn {
     display: none;
   }
 }
