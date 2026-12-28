@@ -4,9 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Wavelength - Multi</title>
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
+  <!-- PHOTOS DÉCO SUR LES CÔTÉS (visibles uniquement sur grand écran PC) -->
+  <img src="oni-gauche.png" alt="Oni gauche" class="side-photo side-left" />
+  <img src="oni-droite.png" alt="Oni droite" class="side-photo side-right" />
+
   <main class="container">
     <!-- ÉCRAN 1 : CONNEXION -->
     <section id="lobbyScreen" class="card lobby">
@@ -64,11 +68,12 @@
             <div class="wheel-wrapper">
               <div class="wheel-bg" id="wheelBg"></div>
               <div class="wheel-cover" id="wheelCover"></div>
-              <div class="needle" id="needle"></div>
+              <!-- Conteneur de toutes les aiguilles colorées -->
+              <div id="needlesLayer"></div>
               <div class="needle-center"></div>
             </div>
 
-            <!-- CURSEUR : visible uniquement pour les JOUEURS -->
+            <!-- CURSEUR + VALIDATION : visible uniquement pour les JOUEURS -->
             <div id="playerSliderZone" class="slider-zone">
               <input type="range" id="guessSlider" min="0" max="180" value="90" />
               <div class="legend">
@@ -76,6 +81,9 @@
                 <span id="guessValueLabel">90°</span>
                 <span>180° (Meilleur)</span>
               </div>
+              <button id="validateGuessBtn" class="btn-accent btn-large">
+                Valider mon choix
+              </button>
             </div>
 
             <p id="statusMsg" class="status"></p>
@@ -132,9 +140,9 @@
       </div>
     </section>
 
-    <div class="version-tag">v1.1</div>
+    <div class="version-tag">v1.2</div>
   </main>
 
-  <script type="module" src="app.js?v=6"></script>
+  <script type="module" src="app.js?v=8"></script>
 </body>
 </html>
