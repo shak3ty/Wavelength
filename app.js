@@ -72,34 +72,29 @@ const randomMasterBtn = document.getElementById("randomMasterBtn");
 const takeMasterBtn = document.getElementById("takeMasterBtn");
 const leaderboard = document.getElementById("leaderboard");
 
+// Nouveau scoring plus serré : 4 / 3 / 2 pts
 function calcPoints(target, guess) {
   const diff = Math.abs(target - guess);
-  if (diff <= 5) return 5;
-  if (diff <= 11) return 4;
-  if (diff <= 18) return 3;
-  if (diff <= 26) return 2;
-  if (diff <= 35) return 1;
+  if (diff <= 5) return 4;
+  if (diff <= 12) return 3;
+  if (diff <= 20) return 2;
   return 0;
 }
 
-// CORRECTION : on part de 270deg (gauche) -> 0deg = gauche, 90deg = haut, 180deg = droite
+// Demi-roue alignée sur from 270deg (0° = gauche, 90° = haut, 180° = droite)
 function renderWheel(targetDeg) {
   const c = Math.max(0, Math.min(180, targetDeg));
   const stop = (val) => `${Math.max(0, Math.min(180, val))}deg`;
 
   wheelBg.style.background = `conic-gradient(
     from 270deg,
-    #232834 0deg ${stop(c - 35)},
-    #ef4444 ${stop(c - 35)} ${stop(c - 26)},
-    #f97316 ${stop(c - 26)} ${stop(c - 18)},
-    #eab308 ${stop(c - 18)} ${stop(c - 11)},
-    #84cc16 ${stop(c - 11)} ${stop(c - 5)},
+    #232834 0deg ${stop(c - 20)},
+    #ef4444 ${stop(c - 20)} ${stop(c - 12)},
+    #f97316 ${stop(c - 12)} ${stop(c - 5)},
     #22c55e ${stop(c - 5)} ${stop(c + 5)},
-    #84cc16 ${stop(c + 5)} ${stop(c + 11)},
-    #eab308 ${stop(c + 11)} ${stop(c + 18)},
-    #f97316 ${stop(c + 18)} ${stop(c + 26)},
-    #ef4444 ${stop(c + 26)} ${stop(c + 35)},
-    #232834 ${stop(c + 35)} 180deg,
+    #f97316 ${stop(c + 5)} ${stop(c + 12)},
+    #ef4444 ${stop(c + 12)} ${stop(c + 20)},
+    #232834 ${stop(c + 20)} 180deg,
     #232834 180deg 360deg
   )`;
 }
@@ -157,7 +152,7 @@ function updateUI(data) {
   });
 }
 
-// Connexion avec réinitialisation auto toutes les 24h
+// Connexion avec reset auto toutes les 24h
 joinBtn.addEventListener("click", async () => {
   const name = playerNameInput.value.trim();
   const code = roomCodeInput.value.trim();
@@ -208,7 +203,6 @@ joinBtn.addEventListener("click", async () => {
 
 leaveBtn.addEventListener("click", () => location.reload());
 
-// Indice du Maître
 sendClueBtn.addEventListener("click", () => {
   const clue = clueInput.value.trim();
   if (!clue) return;
@@ -219,7 +213,6 @@ sendClueBtn.addEventListener("click", () => {
   clueInput.value = "";
 });
 
-// Thèmes
 setThemeBtn.addEventListener("click", () => {
   const val = customThemeInput.value.trim();
   if (!val) return;
@@ -232,7 +225,6 @@ randomThemeBtn.addEventListener("click", () => {
   update(ref(db, `wavelength/${roomId}`), { theme: random, clue: "", statusText: "" });
 });
 
-// Curseur du Joueur
 guessSlider.addEventListener("input", () => {
   const val = Number(guessSlider.value);
   guessValueLabel.textContent = `${val}°`;
@@ -240,7 +232,6 @@ guessSlider.addEventListener("input", () => {
   update(ref(db, `wavelength/${roomId}/players/${myName}`), { guess: val });
 });
 
-// Nouvelle cible
 spinBtn.addEventListener("click", () => {
   const newTarget = Math.floor(Math.random() * 141) + 20;
   update(ref(db, `wavelength/${roomId}`), {
@@ -251,7 +242,6 @@ spinBtn.addEventListener("click", () => {
   });
 });
 
-// Révéler & Calculer les points
 revealScoreBtn.addEventListener("click", () => {
   if (!roomState || roomState.revealed) return;
 
@@ -271,7 +261,6 @@ revealScoreBtn.addEventListener("click", () => {
   update(ref(db, `wavelength/${roomId}`), updates);
 });
 
-// Changement de Maître
 randomMasterBtn.addEventListener("click", () => {
   const names = Object.keys(roomState?.players || {});
   if (names.length === 0) return;
