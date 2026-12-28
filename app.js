@@ -11,9 +11,10 @@ const firebaseConfig = {
   messagingSenderId: "266484390501",
   appId: "1:266484390501:web:494012bc8fe4b23fc1048c"
 };
-
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
+
+const ROOM_TTL_MS = 24 * 60 * 60 * 1000; // 24 heures
 
 const THEMES = [
   "Gâteau", "Film", "Jeu vidéo", "Super-pouvoir", "Plat de cantine",
@@ -81,21 +82,25 @@ function calcPoints(target, guess) {
   return 0;
 }
 
+// CORRECTION : on part de 270deg (gauche) -> 0deg = gauche, 90deg = haut, 180deg = droite
 function renderWheel(targetDeg) {
-  const c = 270 + targetDeg;
+  const c = Math.max(0, Math.min(180, targetDeg));
+  const stop = (val) => `${Math.max(0, Math.min(180, val))}deg`;
+
   wheelBg.style.background = `conic-gradient(
-    from 0deg,
-    #232834 0deg ${Math.max(0, c - 35)}deg,
-    #ef4444 ${Math.max(0, c - 35)}deg ${Math.max(0, c - 26)}deg,
-    #f97316 ${Math.max(0, c - 26)}deg ${Math.max(0, c - 18)}deg,
-    #eab308 ${Math.max(0, c - 18)}deg ${Math.max(0, c - 11)}deg,
-    #84cc16 ${Math.max(0, c - 11)}deg ${Math.max(0, c - 5)}deg,
-    #22c55e ${Math.max(0, c - 5)}deg ${c + 5}deg,
-    #84cc16 ${c + 5}deg ${c + 11}deg,
-    #eab308 ${c + 11}deg ${c + 18}deg,
-    #f97316 ${c + 18}deg ${c + 26}deg,
-    #ef4444 ${c + 26}deg ${c + 35}deg,
-    #232834 ${c + 35}deg 360deg
+    from 270deg,
+    #232834 0deg ${stop(c - 35)},
+    #ef4444 ${stop(c - 35)} ${stop(c - 26)},
+    #f97316 ${stop(c - 26)} ${stop(c - 18)},
+    #eab308 ${stop(c - 18)} ${stop(c - 11)},
+    #84cc16 ${stop(c - 11)} ${stop(c - 5)},
+    #22c55e ${stop(c - 5)} ${stop(c + 5)},
+    #84cc16 ${stop(c + 5)} ${stop(c + 11)},
+    #eab308 ${stop(c + 11)} ${stop(c + 18)},
+    #f97316 ${stop(c + 18)} ${stop(c + 26)},
+    #ef4444 ${stop(c + 26)} ${stop(c + 35)},
+    #232834 ${stop(c + 35)} 180deg,
+    #232834 180deg 360deg
   )`;
 }
 
@@ -107,15 +112,12 @@ function updateUI(data) {
   roleBadge.textContent = isMaster ? "👑 Maître du jeu" : "🎮 Joueur";
   roleBadge.classList.toggle("master", isMaster);
 
-  // Affichage strictement séparé selon le rôle
   masterPanel.classList.toggle("hidden", !isMaster);
   playerSliderZone.classList.toggle("hidden", isMaster);
 
-  // Thème & Indice
   themeTitle.textContent = data.theme || "En attente...";
   clueText.textContent = data.clue ? `"${data.clue}"` : "Le Maître réfléchit à son indice...";
 
-  // Roue secrète visible uniquement pour le Maître ou une fois révélée
   renderWheel(data.target ?? 90);
   if (isMaster || data.revealed) {
     wheelCover.classList.add("hidden-cover");
@@ -123,7 +125,6 @@ function updateUI(data) {
     wheelCover.classList.remove("hidden-cover");
   }
 
-  // Aiguille
   const myGuess = data.players?.[myName]?.guess ?? 90;
   guessSlider.value = myGuess;
   guessValueLabel.textContent = `${myGuess}°`;
@@ -131,7 +132,6 @@ function updateUI(data) {
 
   statusMsg.textContent = data.statusText || "";
 
-  // Classement
   const playersArr = Object.entries(data.players || {}).map(([name, info]) => ({
     name,
     score: info.score || 0,
@@ -157,7 +157,7 @@ function updateUI(data) {
   });
 }
 
-// Connexion
+// Connexion avec réinitialisation auto toutes les 24h
 joinBtn.addEventListener("click", async () => {
   const name = playerNameInput.value.trim();
   const code = roomCodeInput.value.trim();
@@ -173,21 +173,26 @@ joinBtn.addEventListener("click", async () => {
 
   const roomRef = ref(db, `wavelength/${roomId}`);
   const snap = await get(roomRef);
+  const now = Date.now();
+  const existing = snap.exists() ? snap.val() : null;
+  const isExpired = existing && (!existing.createdAt || now - existing.createdAt > ROOM_TTL_MS);
 
-  if (!snap.exists()) {
+  if (!snap.exists() || isExpired) {
     await set(roomRef, {
+      createdAt: now,
       theme: "Gâteau",
       clue: "",
       target: Math.floor(Math.random() * 141) + 20,
       revealed: false,
       master: myName,
-      statusText: `${myName} a créé le salon !`,
+      statusText: isExpired
+        ? `Salon réinitialisé (24h écoulées). ${myName} est Maître !`
+        : `${myName} a créé le salon !`,
       players: {
         [myName]: { score: 0, guess: 90 }
       }
     });
   } else {
-    const existing = snap.val();
     const playerData = existing.players?.[myName] || { score: 0, guess: 90 };
     await update(ref(db, `wavelength/${roomId}/players/${myName}`), playerData);
   }
@@ -214,7 +219,7 @@ sendClueBtn.addEventListener("click", () => {
   clueInput.value = "";
 });
 
-// Thèmes (depuis le panneau Maître)
+// Thèmes
 setThemeBtn.addEventListener("click", () => {
   const val = customThemeInput.value.trim();
   if (!val) return;
@@ -235,7 +240,7 @@ guessSlider.addEventListener("input", () => {
   update(ref(db, `wavelength/${roomId}/players/${myName}`), { guess: val });
 });
 
-// Nouvelle cible (remet aussi l'indice à zéro)
+// Nouvelle cible
 spinBtn.addEventListener("click", () => {
   const newTarget = Math.floor(Math.random() * 141) + 20;
   update(ref(db, `wavelength/${roomId}`), {
