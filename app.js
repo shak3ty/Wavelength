@@ -18,16 +18,9 @@ const db = getDatabase(app);
 const EMPTY_ROOM_TTL_MS = 5 * 60 * 1000; // 5 minutes sans joueur en ligne
 let heartbeatTimer = null;
 
-// Palette de couleurs bien distinctes pour chaque joueur
 const PLAYER_COLORS = [
-  "#38bdf8", // bleu ciel
-  "#f43f5e", // rose/rouge vif
-  "#a855f7", // violet
-  "#facc15", // jaune
-  "#2dd4bf", // turquoise
-  "#fb923c", // orange
-  "#84cc16", // vert lime
-  "#e879f9"  // magenta
+  "#38bdf8", "#f43f5e", "#a855f7", "#facc15",
+  "#2dd4bf", "#fb923c", "#84cc16", "#e879f9"
 ];
 
 const THEMES = [
@@ -53,6 +46,21 @@ let roomState = null;
 
 function isMaster() {
   return Boolean(roomState && roomState.master === myName);
+}
+
+// Tire un nouveau thème en évitant de retomber sur l'actuel
+function pickRandomTheme(currentTheme) {
+  const pool = THEMES.filter((t) => t !== currentTheme);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+// Tire un nouveau Maître en excluant obligatoirement l'actuel
+function pickNextMaster(playersObj, currentMaster) {
+  const names = Object.keys(playersObj || {});
+  if (names.length === 0) return "";
+  if (names.length === 1) return names[0];
+  const candidates = names.filter((n) => n !== currentMaster);
+  return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
 // DOM
@@ -93,6 +101,7 @@ const customThemeInput = document.getElementById("customTheme");
 const setThemeBtn = document.getElementById("setThemeBtn");
 const spinBtn = document.getElementById("spinBtn");
 const revealScoreBtn = document.getElementById("revealScoreBtn");
+const nextRoundBtn = document.getElementById("nextRoundBtn");
 
 const randomMasterBtn = document.getElementById("randomMasterBtn");
 const takeMasterBtn = document.getElementById("takeMasterBtn");
@@ -138,7 +147,6 @@ function revealAndScore(data) {
   update(ref(db, `wavelength/${roomId}`), updates);
 }
 
-// Demi-roue alignée sur from 270deg (0° = gauche, 90° = haut, 180° = droite)
 function renderWheel(targetDeg) {
   const c = Math.max(0, Math.min(180, targetDeg));
   const stop = (val) => `${Math.max(0, Math.min(180, val))}deg`;
@@ -156,7 +164,6 @@ function renderWheel(targetDeg) {
   )`;
 }
 
-// Affiche les aiguilles colorées sur la roue
 function renderNeedles(data, master) {
   needlesLayer.innerHTML = "";
   const players = data.players || {};
@@ -219,6 +226,8 @@ function updateUI(data) {
 
   masterPanel.classList.toggle("hidden", !master);
   playerSliderZone.classList.toggle("hidden", master);
+  nextRoundBtn.classList.toggle("hidden", !data.revealed);
+  revealScoreBtn.classList.toggle("hidden", Boolean(data.revealed));
 
   themeTitle.textContent = data.theme || "En attente...";
   clueText.textContent = data.clue ? `"${data.clue}"` : "Le Maître réfléchit à son indice...";
@@ -293,7 +302,7 @@ joinBtn.addEventListener("click", async () => {
     await set(roomRef, {
       lastActive: now,
       started: false,
-      theme: THEMES[Math.floor(Math.random() * THEMES.length)],
+      theme: pickRandomTheme(""),
       clue: "",
       target: Math.floor(Math.random() * 141) + 20,
       revealed: false,
@@ -320,11 +329,9 @@ joinBtn.addEventListener("click", async () => {
     });
   }
 
-  // Retire le joueur de online/ s'il ferme l'onglet ou perd la connexion
   const myOnlineRef = ref(db, `wavelength/${roomId}/online/${myName}`);
   onDisconnect(myOnlineRef).remove();
 
-  // Met à jour lastActive toutes les 30 secondes tant qu'un joueur est présent
   if (heartbeatTimer) clearInterval(heartbeatTimer);
   heartbeatTimer = setInterval(() => {
     update(ref(db, `wavelength/${roomId}`), { lastActive: Date.now() });
@@ -336,7 +343,7 @@ joinBtn.addEventListener("click", async () => {
   });
 });
 
-// Lancer la partie depuis le salon d'attente
+// Lancer la partie depuis le salon d'attente (nouveau thème + Maître aléatoire)
 startGameBtn.addEventListener("click", () => {
   const names = Object.keys(roomState?.players || {});
   if (names.length === 0) return;
@@ -345,6 +352,7 @@ startGameBtn.addEventListener("click", () => {
   update(ref(db, `wavelength/${roomId}`), {
     started: true,
     master: chosen,
+    theme: pickRandomTheme(roomState?.theme),
     target: Math.floor(Math.random() * 141) + 20,
     clue: "",
     revealed: false,
@@ -389,18 +397,22 @@ setThemeBtn.addEventListener("click", () => {
 
 randomThemeBtn.addEventListener("click", () => {
   if (!isMaster()) return;
-  const random = THEMES[Math.floor(Math.random() * THEMES.length)];
-  update(ref(db, `wavelength/${roomId}`), { theme: random, clue: "", statusText: "" });
+  update(ref(db, `wavelength/${roomId}`), {
+    theme: pickRandomTheme(roomState?.theme),
+    clue: "",
+    statusText: ""
+  });
 });
 
 spinBtn.addEventListener("click", () => {
   if (!isMaster()) return;
   const newTarget = Math.floor(Math.random() * 141) + 20;
   update(ref(db, `wavelength/${roomId}`), {
+    theme: pickRandomTheme(roomState?.theme),
     target: newTarget,
     clue: "",
     revealed: false,
-    statusText: "Nouvelle cible générée ! Écris ton indice.",
+    statusText: "Nouvelle manche ! Écris ton indice.",
     ...resetPlayersValidation(roomState.players)
   });
 });
@@ -408,6 +420,22 @@ spinBtn.addEventListener("click", () => {
 revealScoreBtn.addEventListener("click", () => {
   if (!isMaster() || !roomState || roomState.revealed) return;
   revealAndScore(roomState);
+});
+
+nextRoundBtn.addEventListener("click", () => {
+  if (!isMaster() || !roomState) return;
+  const newMaster = pickNextMaster(roomState.players, roomState.master);
+  const newTarget = Math.floor(Math.random() * 141) + 20;
+
+  update(ref(db, `wavelength/${roomId}`), {
+    master: newMaster,
+    theme: pickRandomTheme(roomState.theme),
+    target: newTarget,
+    clue: "",
+    revealed: false,
+    statusText: `⏭️ Tour suivant ! ${newMaster} est le nouveau Maître du jeu !`,
+    ...resetPlayersValidation(roomState.players)
+  });
 });
 
 // --- ACTIONS JOUEUR ---
@@ -426,7 +454,6 @@ validateGuessBtn.addEventListener("click", async () => {
     validated: true
   });
 
-  // Vérifie si tous les joueurs (hors Maître) ont validé -> révélation auto !
   const snap = await get(ref(db, `wavelength/${roomId}`));
   const latest = snap.val();
   if (!latest || latest.revealed) return;
@@ -441,12 +468,12 @@ validateGuessBtn.addEventListener("click", async () => {
 
 // --- CHANGEMENT DE MAÎTRE ---
 randomMasterBtn.addEventListener("click", () => {
-  const names = Object.keys(roomState?.players || {});
-  if (names.length === 0) return;
-  const chosen = names[Math.floor(Math.random() * names.length)];
+  const chosen = pickNextMaster(roomState?.players, roomState?.master);
+  if (!chosen) return;
   const newTarget = Math.floor(Math.random() * 141) + 20;
   update(ref(db, `wavelength/${roomId}`), {
     master: chosen,
+    theme: pickRandomTheme(roomState?.theme),
     target: newTarget,
     clue: "",
     revealed: false,
@@ -465,11 +492,11 @@ takeMasterBtn.addEventListener("click", () => {
 
 // --- BOUTON CACHER / AFFICHER LES PHOTOS ---
 const togglePhotosBtn = document.getElementById("togglePhotosBtn");
-const sidePhotos = document.querySelectorAll(".side-photo");
+const sidePhotoCols = document.querySelectorAll(".side-photos-col");
 let photosHidden = false;
 
 togglePhotosBtn.addEventListener("click", () => {
   photosHidden = !photosHidden;
-  sidePhotos.forEach((img) => img.classList.toggle("hidden", photosHidden));
+  sidePhotoCols.forEach((col) => col.classList.toggle("hidden", photosHidden));
   togglePhotosBtn.textContent = photosHidden ? "👀 Afficher photos" : "🙈 Cacher photos";
 });
