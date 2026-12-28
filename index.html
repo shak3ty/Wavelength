@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Wavelength - Multi</title>
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <main class="container">
@@ -15,12 +15,24 @@
       <div class="lobby-form">
         <input type="text" id="playerNameInput" placeholder="Ton pseudo (ex: Julien)" maxlength="15" />
         <input type="text" id="roomCodeInput" placeholder="Code salon (ex: 1234)" maxlength="10" />
-        <button id="joinBtn" class="btn-accent btn-large">Rejoindre la partie</button>
+        <button id="joinBtn" class="btn-accent btn-large">Rejoindre le salon</button>
       </div>
       <p id="lobbyError" class="error"></p>
     </section>
 
-    <!-- ÉCRAN 2 : JEU (Layout PC 2 colonnes) -->
+    <!-- ÉCRAN 2 : SALON D'ATTENTE -->
+    <section id="waitingScreen" class="card lobby hidden">
+      <div class="waiting-top">
+        <span class="badge" id="waitingRoomBadge">Salon : ----</span>
+        <button id="waitingLeaveBtn" class="btn-small">Quitter</button>
+      </div>
+      <h1>Salon d'attente</h1>
+      <p class="subtitle">Attends que tout le monde soit connecté avant de lancer. Le Maître sera tiré au sort au lancement !</p>
+      <ul id="waitingPlayersList" class="leaderboard-list"></ul>
+      <button id="startGameBtn" class="btn-success btn-large">🚀 Lancer la partie</button>
+    </section>
+
+    <!-- ÉCRAN 3 : JEU (Layout PC 2 colonnes) -->
     <section id="gameScreen" class="hidden">
       <header class="game-header">
         <div class="header-left">
@@ -120,9 +132,9 @@
       </div>
     </section>
 
-    <div class="version-tag">v1.0</div>
+    <div class="version-tag">v1.1</div>
   </main>
 
-  <script type="module" src="app.js?v=5"></script>
+  <script type="module" src="app.js?v=6"></script>
 </body>
 </html>
