@@ -27,20 +27,16 @@ body {
   overflow-x: hidden;
 }
 
-/* Photos déco sur les côtés (sans gêner le jeu) */
-.side-photo {
+/* Colonnes de photos déco sur les côtés (2 à gauche, 2 à droite) */
+.side-photos-col {
   position: fixed;
   top: 50%;
   transform: translateY(-50%);
-  width: 190px;
-  max-height: 75vh;
-  object-fit: cover;
-  border-radius: 16px;
-  border: 2px solid var(--border);
-  opacity: 0.78;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   pointer-events: none;
   z-index: 0;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 
 .side-left {
@@ -49,6 +45,16 @@ body {
 
 .side-right {
   right: 20px;
+}
+
+.side-photo {
+  width: 185px;
+  max-height: 40vh;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  opacity: 0.78;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 
 .container {
@@ -524,7 +530,7 @@ details[open] summary {
 
 /* Masque les photos latérales et le bouton quand l'écran n'est pas assez large */
 @media (max-width: 1480px) {
-  .side-photo,
+  .side-photos-col,
   .toggle-photos-btn {
     display: none;
   }
