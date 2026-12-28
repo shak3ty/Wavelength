@@ -4,12 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Wavelength - Multi</title>
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=11" />
 </head>
 <body>
-  <!-- PHOTOS DÉCO SUR LES CÔTÉS (visibles uniquement sur grand écran PC) -->
-  <img src="hawnie1.png" alt="Hawnie 1" class="side-photo side-left" />
-  <img src="hawnie2.png" alt="Hawnie 2" class="side-photo side-right" />
+  <!-- PHOTOS DÉCO SUR LES CÔTÉS (masquées auto si le fichier est absent) -->
+  <div class="side-photos-col side-left">
+    <img src="hawnie1.png" alt="" class="side-photo" onerror="this.style.display='none'" />
+    <img src="hawnie3.png" alt="" class="side-photo" onerror="this.style.display='none'" />
+  </div>
+  <div class="side-photos-col side-right">
+    <img src="hawnie2.png" alt="" class="side-photo" onerror="this.style.display='none'" />
+    <img src="hawnie4.png" alt="" class="side-photo" onerror="this.style.display='none'" />
+  </div>
 
   <main class="container">
     <!-- ÉCRAN 1 : CONNEXION -->
@@ -111,6 +117,10 @@
               Révéler &amp; Calculer les points
             </button>
 
+            <button id="nextRoundBtn" class="btn-accent btn-large hidden">
+              ⏭️ Tour suivant (nouveau Maître)
+            </button>
+
             <details class="custom-theme-details">
               <summary>Écrire un thème personnalisé</summary>
               <div class="inline-row">
@@ -140,9 +150,9 @@
     </section>
 
     <button id="togglePhotosBtn" class="toggle-photos-btn">🙈 Cacher photos</button>
-    <div class="version-tag">v1.4</div>
+    <div class="version-tag">v1.5</div>
   </main>
 
-  <script type="module" src="app.js?v=10"></script>
+  <script type="module" src="app.js?v=11"></script>
 </body>
 </html>
