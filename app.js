@@ -48,19 +48,59 @@ function isMaster() {
   return Boolean(roomState && roomState.master === myName);
 }
 
-// Tire un nouveau thème en évitant de retomber sur l'actuel
+function isHost() {
+  return Boolean(roomState && roomState.host === myName);
+}
+
+// Mélange aléatoire (Fisher-Yates) : ex [3, 1, 5, 4, 2]
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+// Génère un cycle aléatoire de joueurs sans recommencer par le dernier Maître
+function createTurnOrder(playersObj, lastMaster = "") {
+  const names = Object.keys(playersObj || {});
+  if (names.length <= 1) return names;
+
+  let order = shuffleArray(names);
+  if (lastMaster && order[0] === lastMaster) {
+    // Échange le premier avec le dernier pour ne jamais enchaîner deux fois le même
+    [order[0], order[order.length - 1]] = [order[order.length - 1], order[0]];
+  }
+  return order;
+}
+
+// Passe au Maître suivant dans la file aléatoire (chacun son tour, sans répétition)
+function advanceMasterTurn(data) {
+  const playersObj = data.players || {};
+  const validNames = Object.keys(playersObj);
+  if (validNames.length === 0) return { master: "", turnOrder: [], turnIndex: 0 };
+
+  let order = Array.isArray(data.turnOrder)
+    ? data.turnOrder.filter((n) => validNames.includes(n))
+    : [];
+  let idx = (typeof data.turnIndex === "number" ? data.turnIndex : -1) + 1;
+
+  if (order.length === 0 || idx >= order.length) {
+    order = createTurnOrder(playersObj, data.master);
+    idx = 0;
+  }
+
+  return {
+    master: order[idx],
+    turnOrder: order,
+    turnIndex: idx
+  };
+}
+
 function pickRandomTheme(currentTheme) {
   const pool = THEMES.filter((t) => t !== currentTheme);
   return pool[Math.floor(Math.random() * pool.length)];
-}
-
-// Tire un nouveau Maître en excluant obligatoirement l'actuel
-function pickNextMaster(playersObj, currentMaster) {
-  const names = Object.keys(playersObj || {});
-  if (names.length === 0) return "";
-  if (names.length === 1) return names[0];
-  const candidates = names.filter((n) => n !== currentMaster);
-  return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
 // DOM
@@ -129,6 +169,30 @@ function resetPlayersValidation(playersObj) {
   return updates;
 }
 
+// Bannir un joueur (réservé au créateur du salon)
+async function banPlayer(targetName) {
+  if (!isHost() || !roomState || targetName === myName) return;
+
+  const updates = {
+    [`players/${targetName}`]: null,
+    [`online/${targetName}`]: null,
+    [`banned/${targetName}`]: true,
+    statusText: `🚫 ${targetName} a été banni du salon.`
+  };
+
+  // Si le joueur banni était Maître, on passe au suivant dans l'ordre aléatoire
+  if (roomState.master === targetName) {
+    const remainingPlayers = { ...(roomState.players || {}) };
+    delete remainingPlayers[targetName];
+    const next = advanceMasterTurn({ ...roomState, players: remainingPlayers });
+    updates.master = next.master;
+    updates.turnOrder = next.turnOrder;
+    updates.turnIndex = next.turnIndex;
+  }
+
+  await update(ref(db, `wavelength/${roomId}`), updates);
+}
+
 function revealAndScore(data) {
   if (!data || data.revealed) return;
   const updates = {};
@@ -189,8 +253,17 @@ function renderNeedles(data, master) {
 }
 
 function updateUI(data) {
+  // Si j'ai été banni par l'hôte, je suis expulsé immédiatement
+  if (data.banned && data.banned[myName]) {
+    if (heartbeatTimer) clearInterval(heartbeatTimer);
+    alert("Tu as été banni de ce salon.");
+    location.reload();
+    return;
+  }
+
   roomState = data;
   const started = Boolean(data.started);
+  const host = isHost();
 
   lobbyScreen.classList.add("hidden");
   waitingScreen.classList.toggle("hidden", started);
@@ -206,14 +279,23 @@ function updateUI(data) {
       const info = playersObj[name];
       const li = document.createElement("li");
       li.className = "leaderboard-item";
+      const isCreator = name === data.host;
       li.innerHTML = `
         <div class="player-info">
           <span class="color-dot" style="background:${info.color || "#fff"}"></span>
           <strong>${name}</strong>
+          ${isCreator ? '<span class="player-meta">🛠️ Hôte</span>' : ""}
         </div>
-        <span class="player-meta">${name === myName ? "Toi" : "Prêt"}</span>
+        <div class="player-actions">
+          <span class="player-meta">${name === myName ? "Toi" : "Prêt"}</span>
+          ${host && name !== myName ? `<button class="btn-ban" data-ban="${name}">🚫 Ban</button>` : ""}
+        </div>
       `;
       waitingPlayersList.appendChild(li);
+    });
+
+    waitingPlayersList.querySelectorAll("[data-ban]").forEach((btn) => {
+      btn.addEventListener("click", () => banPlayer(btn.dataset.ban));
     });
     return;
   }
@@ -269,9 +351,16 @@ function updateUI(data) {
         <strong>#${idx + 1} ${p.name}</strong>
         <span class="player-meta">${tag}</span>
       </div>
-      <span class="player-score">${p.score} pts</span>
+      <div class="player-actions">
+        <span class="player-score">${p.score} pts</span>
+        ${host && p.name !== myName ? `<button class="btn-ban" data-ban="${p.name}">🚫 Ban</button>` : ""}
+      </div>
     `;
     leaderboard.appendChild(li);
+  });
+
+  leaderboard.querySelectorAll("[data-ban]").forEach((btn) => {
+    btn.addEventListener("click", () => banPlayer(btn.dataset.ban));
   });
 }
 
@@ -298,15 +387,24 @@ joinBtn.addEventListener("click", async () => {
   const lastActive = existing?.lastActive || 0;
   const isExpired = existing && onlineCount === 0 && (now - lastActive > EMPTY_ROOM_TTL_MS);
 
+  // Vérifier si le joueur est banni de ce salon (s'il n'a pas expiré)
+  if (existing && !isExpired && existing.banned && existing.banned[myName]) {
+    lobbyError.textContent = "Tu as été banni de ce salon.";
+    return;
+  }
+
   if (!snap.exists() || isExpired) {
     await set(roomRef, {
       lastActive: now,
+      host: myName,
       started: false,
       theme: pickRandomTheme(""),
       clue: "",
       target: Math.floor(Math.random() * 141) + 20,
       revealed: false,
       master: "",
+      turnOrder: [],
+      turnIndex: 0,
       statusText: "",
       online: { [myName]: true },
       players: {
@@ -322,11 +420,13 @@ joinBtn.addEventListener("click", async () => {
       color: getNextColor(existingPlayers)
     };
     if (!playerData.color) playerData.color = getNextColor(existingPlayers);
-    await update(ref(db, `wavelength/${roomId}`), {
+    const updates = {
       lastActive: now,
       [`online/${myName}`]: true,
       [`players/${myName}`]: playerData
-    });
+    };
+    if (!existing.host) updates.host = myName;
+    await update(ref(db, `wavelength/${roomId}`), updates);
   }
 
   const myOnlineRef = ref(db, `wavelength/${roomId}/online/${myName}`);
@@ -343,21 +443,24 @@ joinBtn.addEventListener("click", async () => {
   });
 });
 
-// Lancer la partie depuis le salon d'attente (nouveau thème + Maître aléatoire)
+// Lancer la partie -> crée l'ordre aléatoire (ex: [3, 1, 5, 4, 2])
 startGameBtn.addEventListener("click", () => {
-  const names = Object.keys(roomState?.players || {});
-  if (names.length === 0) return;
+  const players = roomState?.players || {};
+  const turnOrder = createTurnOrder(players);
+  if (turnOrder.length === 0) return;
 
-  const chosen = names[Math.floor(Math.random() * names.length)];
+  const firstMaster = turnOrder[0];
   update(ref(db, `wavelength/${roomId}`), {
     started: true,
-    master: chosen,
+    master: firstMaster,
+    turnOrder,
+    turnIndex: 0,
     theme: pickRandomTheme(roomState?.theme),
     target: Math.floor(Math.random() * 141) + 20,
     clue: "",
     revealed: false,
-    statusText: `🎲 ${chosen} est le Maître du jeu !`,
-    ...resetPlayersValidation(roomState.players)
+    statusText: `🎲 ${firstMaster} commence en Maître du jeu !`,
+    ...resetPlayersValidation(players)
   });
 });
 
@@ -422,18 +525,21 @@ revealScoreBtn.addEventListener("click", () => {
   revealAndScore(roomState);
 });
 
+// Tour suivant -> passe au joueur suivant dans l'ordre aléatoire
 nextRoundBtn.addEventListener("click", () => {
   if (!isMaster() || !roomState) return;
-  const newMaster = pickNextMaster(roomState.players, roomState.master);
+  const next = advanceMasterTurn(roomState);
   const newTarget = Math.floor(Math.random() * 141) + 20;
 
   update(ref(db, `wavelength/${roomId}`), {
-    master: newMaster,
+    master: next.master,
+    turnOrder: next.turnOrder,
+    turnIndex: next.turnIndex,
     theme: pickRandomTheme(roomState.theme),
     target: newTarget,
     clue: "",
     revealed: false,
-    statusText: `⏭️ Tour suivant ! ${newMaster} est le nouveau Maître du jeu !`,
+    statusText: `⏭️ Tour suivant ! C'est au tour de ${next.master} d'être Maître !`,
     ...resetPlayersValidation(roomState.players)
   });
 });
@@ -468,16 +574,18 @@ validateGuessBtn.addEventListener("click", async () => {
 
 // --- CHANGEMENT DE MAÎTRE ---
 randomMasterBtn.addEventListener("click", () => {
-  const chosen = pickNextMaster(roomState?.players, roomState?.master);
-  if (!chosen) return;
+  if (!roomState) return;
+  const next = advanceMasterTurn(roomState);
   const newTarget = Math.floor(Math.random() * 141) + 20;
   update(ref(db, `wavelength/${roomId}`), {
-    master: chosen,
+    master: next.master,
+    turnOrder: next.turnOrder,
+    turnIndex: next.turnIndex,
     theme: pickRandomTheme(roomState?.theme),
     target: newTarget,
     clue: "",
     revealed: false,
-    statusText: `🎲 ${chosen} est le nouveau Maître !`,
+    statusText: `🎲 C'est au tour de ${next.master} d'être Maître !`,
     ...resetPlayersValidation(roomState.players)
   });
 });
