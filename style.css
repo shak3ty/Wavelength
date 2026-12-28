@@ -22,16 +22,16 @@ body {
   font-family: system-ui, -apple-system, sans-serif;
   display: flex;
   justify-content: center;
-  padding: 20px;
+  padding: 18px;
   min-height: 100vh;
 }
 
 .container {
   width: 100%;
-  max-width: 560px;
+  max-width: 520px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .hidden {
@@ -42,16 +42,18 @@ body {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 18px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 /* Lobby */
 .lobby {
   text-align: center;
   margin-top: 40px;
+  padding: 24px 18px;
+  gap: 14px;
 }
 
 .lobby h1 {
@@ -70,12 +72,18 @@ body {
   min-height: 18px;
 }
 
-/* Header jeu */
+/* Header */
 .game-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .badge {
@@ -85,12 +93,57 @@ body {
   border-radius: 999px;
   font-size: 0.8rem;
   font-weight: 600;
-  margin-right: 6px;
 }
 
 .role-badge.master {
   border-color: var(--accent);
-  color: #a5b4fc;
+  color: #c7d2fe;
+}
+
+/* Bannière Thème */
+.theme-banner {
+  text-align: center;
+  gap: 6px;
+}
+
+.theme-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.theme-tag,
+.clue-tag {
+  font-size: 0.7rem;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.theme-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.label-bad { color: var(--bad); }
+.label-good { color: var(--good); }
+
+/* Bannière Indice */
+.clue-banner {
+  text-align: center;
+  border-color: #334155;
+  background: #141820;
+  gap: 4px;
+}
+
+.clue-text {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  min-height: 28px;
 }
 
 /* Inputs & Boutons */
@@ -102,6 +155,8 @@ input[type="text"] {
   border-radius: 8px;
   outline: none;
   flex: 1;
+  width: 100%;
+  font-size: 0.95rem;
 }
 
 input[type="text"]:focus {
@@ -112,10 +167,11 @@ button {
   background: #232834;
   color: var(--text);
   border: 1px solid var(--border);
-  padding: 9px 14px;
+  padding: 10px 14px;
   border-radius: 8px;
   cursor: pointer;
   font-weight: 600;
+  font-size: 0.9rem;
   transition: 0.15s;
 }
 
@@ -131,6 +187,7 @@ button:hover {
 .btn-large {
   padding: 12px;
   font-size: 1rem;
+  width: 100%;
 }
 
 .btn-accent {
@@ -147,28 +204,6 @@ button:hover {
   border-color: #16a34a;
 }
 
-/* Thème */
-.theme-labels {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-weight: 700;
-}
-
-.theme-title {
-  font-size: 1.25rem;
-  text-align: center;
-}
-
-.label-bad { color: var(--bad); font-size: 0.85rem; }
-.label-good { color: var(--good); font-size: 0.85rem; }
-
-.theme-controls {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
 /* Demi-roue */
 .wheel-section {
   align-items: center;
@@ -176,8 +211,8 @@ button:hover {
 
 .wheel-wrapper {
   position: relative;
-  width: 320px;
-  height: 160px;
+  width: 300px;
+  height: 150px;
   overflow: hidden;
 }
 
@@ -186,8 +221,8 @@ button:hover {
   position: absolute;
   top: 0;
   left: 0;
-  width: 320px;
-  height: 320px;
+  width: 300px;
+  height: 300px;
   border-radius: 50%;
 }
 
@@ -213,7 +248,7 @@ button:hover {
   bottom: 0;
   left: 50%;
   width: 4px;
-  height: 148px;
+  height: 138px;
   background: #ffffff;
   transform-origin: bottom center;
   transform: translateX(-50%) rotate(0deg);
@@ -234,10 +269,12 @@ button:hover {
   z-index: 4;
 }
 
-.slider-wrap,
-.legend {
+.slider-zone {
   width: 100%;
-  max-width: 320px;
+  max-width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 input[type="range"] {
@@ -255,35 +292,75 @@ input[type="range"] {
 .status {
   text-align: center;
   font-weight: 600;
+  font-size: 0.9rem;
   color: #a5b4fc;
   min-height: 20px;
 }
 
-/* Contrôles */
+/* Panneau Maître */
+.panel {
+  border-color: var(--accent);
+}
+
+.panel-title {
+  font-weight: 700;
+  font-size: 1rem;
+  color: #c7d2fe;
+}
+
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.input-group label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.inline-row {
+  display: flex;
+  gap: 8px;
+}
+
 .controls-row {
   display: flex;
   gap: 8px;
-  justify-content: center;
-  flex-wrap: wrap;
 }
 
 .controls-row button {
   flex: 1;
-  min-width: 140px;
 }
 
-.hint {
-  text-align: center;
-  font-size: 0.75rem;
+details summary {
+  cursor: pointer;
+  font-size: 0.85rem;
   color: var(--muted);
+  font-weight: 600;
+}
+
+details[open] summary {
+  margin-bottom: 10px;
 }
 
 /* Classement */
+.leaderboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
 .leaderboard-card h2 {
-  font-size: 1rem;
+  font-size: 0.9rem;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 1px;
+}
+
+.hint {
+  font-size: 0.75rem;
+  color: var(--muted);
 }
 
 .leaderboard-list {
