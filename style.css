@@ -48,19 +48,26 @@ body {
   gap: 12px;
 }
 
-/* Lobby centré sur PC */
+/* Lobby & Salon d'attente */
 .lobby {
-  max-width: 440px;
+  max-width: 460px;
   width: 100%;
-  margin: 80px auto 0;
+  margin: 60px auto 0;
   text-align: center;
   padding: 36px 28px;
   gap: 16px;
 }
 
 .lobby h1 {
-  letter-spacing: 4px;
-  font-size: 2rem;
+  letter-spacing: 3px;
+  font-size: 1.9rem;
+}
+
+.waiting-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
 }
 
 .lobby-form {
@@ -71,7 +78,7 @@ body {
 
 .subtitle {
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
 }
 
 .error {
@@ -302,188 +309,4 @@ button:hover {
   border-radius: 50%;
   transform: translateX(-50%);
   z-index: 4;
-}
-
-.slider-zone {
-  width: 100%;
-  max-width: 420px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-input[type="range"] {
-  width: 100%;
-  cursor: pointer;
-}
-
-.legend {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.82rem;
-  color: var(--muted);
-}
-
-.status {
-  text-align: center;
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: #a5b4fc;
-  min-height: 22px;
-}
-
-/* Panneau Maître */
-.panel {
-  border-color: var(--accent);
-}
-
-.panel-title {
-  font-weight: 700;
-  font-size: 1.05rem;
-  color: #c7d2fe;
-}
-
-.input-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.input-group label {
-  font-size: 0.82rem;
-  color: var(--muted);
-}
-
-.inline-row,
-.controls-row {
-  display: flex;
-  gap: 8px;
-}
-
-.controls-row button {
-  flex: 1;
-}
-
-details summary {
-  cursor: pointer;
-  font-size: 0.85rem;
-  color: var(--muted);
-  font-weight: 600;
-}
-
-details[open] summary {
-  margin-bottom: 10px;
-}
-
-/* Classement */
-.leaderboard-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.leaderboard-card h2 {
-  font-size: 0.9rem;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-
-.hint {
-  font-size: 0.78rem;
-  color: var(--muted);
-}
-
-.leaderboard-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.leaderboard-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  padding: 11px 14px;
-  border-radius: 10px;
-  font-size: 0.95rem;
-}
-
-.leaderboard-item.is-master {
-  border-color: var(--accent);
-}
-
-.player-meta {
-  font-size: 0.78rem;
-  color: var(--muted);
-  margin-left: 6px;
-}
-
-.player-score {
-  font-weight: 700;
-  color: var(--good);
-}
-
-/* Badge de version */
-.version-tag {
-  position: fixed;
-  bottom: 12px;
-  left: 14px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--muted);
-  opacity: 0.7;
-  pointer-events: none;
-  z-index: 100;
-}
-
-/* RESPONSIVE TÉLÉPHONE */
-@media (max-width: 768px) {
-  body {
-    padding: 14px;
-  }
-
-  .game-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .card {
-    padding: 16px;
-  }
-
-  .theme-title {
-    font-size: 1.5rem;
-  }
-
-  .clue-text {
-    font-size: 1.15rem;
-  }
-
-  .wheel-wrapper {
-    width: 300px;
-    height: 150px;
-  }
-
-  .wheel-bg,
-  .wheel-cover {
-    width: 300px;
-    height: 300px;
-  }
-
-  .needle {
-    height: 138px;
-  }
-
-  .needle-center {
-    width: 22px;
-    height: 22px;
-    bottom: -10px;
-  }
-
-  .slider-zone {
-    max-width: 300px;
-  }
 }
